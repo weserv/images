@@ -20,8 +20,8 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - name: "Linux x64 (Ubuntu 24.04)"
-            os: ubuntu-24.04
+          - name: "Linux x64 (Ubuntu 26.04)"
+            os: ubuntu-26.04
             libvips-version: 8.18.7
             nginx-version: 1.31.10
             coverage: true
@@ -39,21 +39,17 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # for Test::Nginx
-          curl -fsSL https://openresty.org/package/pubkey.gpg | sudo gpg --dearmor -o /usr/share/keyrings/openresty.gpg
-          echo "deb [signed-by=/usr/share/keyrings/openresty.gpg] https://openresty.org/package/ubuntu $(lsb_release -sc) main" | \
-            sudo tee /etc/apt/sources.list.d/openresty.list > /dev/null
-          # install dependencies
           sudo apt-get update
           sudo apt-get install --no-install-recommends \
             catch2 meson \
-            libtest-nginx-perl \
             libcgif-dev libexif-dev libexpat1-dev \
-            libheif-dev libheif-plugin-aomenc libheif-plugin-x265 \
+            libheif-dev libheif-plugin-aomenc libheif-plugin-libde265 \
             libhwy-dev libimagequant-dev libjxl-dev \
             liblcms2-dev libmagickcore-dev libopenjp2-7-dev \
-            libpango1.0-dev libpoppler-glib-dev librsvg2-dev \
-            libspng-dev libtiff5-dev libwebp-dev
+            libpango1.0-dev libpng-dev libpoppler-glib-dev \
+            librsvg2-dev libtiff5-dev libwebp-dev
+          # TODO(kleisauke): Use libtest-nginx-perl in the next Ubuntu LTS.
+          sudo cpan -T Test::Nginx
 
       - name: Install libvips
         if: steps.cache-libvips.outputs.cache-hit != 'true'
@@ -85,7 +81,9 @@ jobs:
         run: meson test -C build
 
       - name: Install
-        run: sudo meson install -C build
+        run: |
+          sudo meson install -C build
+          sudo ldconfig
 
       - name: Install nginx
         env:
@@ -99,7 +97,6 @@ jobs:
           ./configure --prefix="$HOME/nginx" --add-module=${{ github.workspace }} --with-http_ssl_module
           make -j$(nproc)
           make install
-          sudo ldconfig
 
       - name: Run integration tests
         env:
@@ -114,7 +111,7 @@ jobs:
 
   docker-publish:
     needs: CI
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: write
@@ -162,3 +159,6 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Avoid GHCR manifest display issues with provenance attestations.
+          # https://github.com/docker/build-push-action/issues/900
+          provenance: false
