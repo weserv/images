@@ -22,7 +22,7 @@ jobs:
         include:
           - name: "Linux x64 (Ubuntu 26.04)"
             os: ubuntu-26.04
-            libvips-version: 8.18.7
+            libvips-version: 8.19.0
             nginx-version: 1.31.10
             coverage: true
 
@@ -61,7 +61,7 @@ jobs:
           curl -Ls https://github.com/libvips/libvips/releases/download/v$VIPS_VERSION/vips-$VIPS_VERSION.tar.xz | \
             tar xJC vips --strip-components=1
           cd vips
-          meson setup build --prefix=$HOME/vips --libdir=lib -Ddeprecated=false -Dintrospection=disabled
+          meson setup build --prefix=$HOME/vips --libdir=lib -Dexamples=false -Dintrospection=disabled
           meson compile -C build
           meson install -C build
 
