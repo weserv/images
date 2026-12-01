@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) 
 
 ## [Current trunk] - started 2026-11-01
 
+Requires libvips 8.13+.
+
+### Changed
+- Speed-up thumbnailing of RGBA images (when using libvips 8.19 or later).
+
 ## [5.1.2] - started 2026-10-01
 
 Requires libvips 8.13+.

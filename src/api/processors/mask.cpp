@@ -347,11 +347,14 @@ VImage Mask::process(const VImage &image) const {
             reinterpret_cast<VipsArea *>(blob), vips_area_unref);
 
         auto frame = VImage::svgload_buffer(
-            blob,
-            VImage::option()->set("access", VIPS_ACCESS_SEQUENTIAL));
+            blob, VImage::option()->set("access", VIPS_ACCESS_SEQUENTIAL));
 
         // Ensure image to composite is premultiplied sRGB
-        frame = frame.premultiply();
+        frame = frame.premultiply(
+#if VIPS_VERSION_AT_LEAST(8, 19, 0)
+            VImage::option()->set("uchar", true)
+#endif
+        );
 
         // Alpha composite src over dst
         output_image = output_image.composite2(

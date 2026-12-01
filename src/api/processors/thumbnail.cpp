@@ -348,9 +348,7 @@ VImage Thumbnail::process(const VImage &image) const {
             std::to_string(config_.limit_output_pixels) + " pixels)");
     }
 
-    // Both .premultiply() and .unpremultiply() produces a float image, so we
-    // must cast back to the original format. Use NOTSET to mean no
-    // pre/unmultiply.
+    // Use NOTSET to mean no pre/unmultiply.
     VipsBandFormat unpremultiplied_format = VIPS_FORMAT_NOTSET;
 
     // If there's an alpha, we have to premultiply before shrinking.
@@ -358,7 +356,13 @@ VImage Thumbnail::process(const VImage &image) const {
     if (thumb.has_alpha() && hshrink != 1.0 && vshrink != 1.0) {
         unpremultiplied_format = thumb.format();
 
+#if VIPS_VERSION_AT_LEAST(8, 19, 0)
+        thumb = thumb.premultiply(VImage::option()->set(
+            // Fast path: stay in UCHAR.
+            "uchar", unpremultiplied_format == VIPS_FORMAT_UCHAR));
+#else
         thumb = thumb.premultiply().cast(unpremultiplied_format);
+#endif
     }
 
     thumb = thumb.resize(1.0 / hshrink,
@@ -367,7 +371,15 @@ VImage Thumbnail::process(const VImage &image) const {
     query_->update("page_height", target_page_height);
 
     if (unpremultiplied_format != VIPS_FORMAT_NOTSET) {
-        thumb = thumb.unpremultiply().cast(unpremultiplied_format);
+#if VIPS_VERSION_AT_LEAST(8, 19, 0)
+        if (unpremultiplied_format == VIPS_FORMAT_UCHAR) {
+            // Fast path: unpremultiply to UCHAR directly.
+            thumb = thumb.unpremultiply(VImage::option()->set("uchar", true));
+        } else
+#endif
+            // .unpremultiply() produces a float image, so we must cast back to
+            // the original format.
+            thumb = thumb.unpremultiply().cast(unpremultiplied_format);
     }
 
     // Colour management.
